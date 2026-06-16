@@ -352,12 +352,35 @@
                 input.value = '';
                 input.focus();
                 this.saveToStorage();
+
+                const completed = this.tasks.filter(t => t.completed).length;
+                if (typeof pendo !== 'undefined') {
+                    pendo.track("task_created", {
+                        taskTextLength: text.length,
+                        totalTaskCount: this.tasks.length,
+                        activeTaskCount: this.tasks.length - completed,
+                        completedTaskCount: completed
+                    });
+                }
+
                 this.render();
             }
 
             deleteTask(id) {
+                const deletedTask = this.tasks.find(task => task.id === id);
                 this.tasks = this.tasks.filter(task => task.id !== id);
                 this.saveToStorage();
+
+                const completedAfter = this.tasks.filter(t => t.completed).length;
+                if (typeof pendo !== 'undefined') {
+                    pendo.track("task_deleted", {
+                        deletedTaskWasCompleted: deletedTask ? deletedTask.completed : false,
+                        totalTaskCountAfter: this.tasks.length,
+                        activeTaskCountAfter: this.tasks.length - completedAfter,
+                        completedTaskCountAfter: completedAfter
+                    });
+                }
+
                 this.render();
             }
 
@@ -366,6 +389,19 @@
                 if (task) {
                     task.completed = !task.completed;
                     this.saveToStorage();
+
+                    const total = this.tasks.length;
+                    const completed = this.tasks.filter(t => t.completed).length;
+                    if (typeof pendo !== 'undefined') {
+                        pendo.track("task_completion_toggled", {
+                            newCompletedStatus: task.completed,
+                            totalTaskCount: total,
+                            completedTaskCount: completed,
+                            activeTaskCount: total - completed,
+                            completionRate: total > 0 ? Math.round((completed / total) * 100) : 0
+                        });
+                    }
+
                     this.render();
                 }
             }
@@ -375,6 +411,14 @@
                 if (task && newText.trim() !== '') {
                     task.text = newText.trim();
                     this.saveToStorage();
+
+                    if (typeof pendo !== 'undefined') {
+                        pendo.track("task_edited", {
+                            newTextLength: task.text.length,
+                            taskIsCompleted: task.completed
+                        });
+                    }
+
                     this.render();
                 }
             }
